@@ -1,4 +1,4 @@
-"""Read-only paths, inventory and Forever release discovery for the upqol skill."""
+"""Read-only inventory for the frozen Core + Cooldown Panels fork."""
 
 import argparse
 import hashlib
@@ -8,7 +8,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import urllib.request
 
 
 PROJECT_ID = 1076354
@@ -130,36 +129,11 @@ def file_version(file):
 
 
 def catalog(paths):
-    version = active_core(Path(paths["repository"]))["Version"]
-    candidates = []
-    for page in range(100):
-        url = API.format(PROJECT_ID, page)
-        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            data = json.load(response)
-        batch = data.get("data")
-        pagination = data.get("pagination")
-        if not isinstance(batch, list) or not isinstance(pagination, dict):
-            raise ValueError("Unrecognized CurseForge response; review source before proceeding")
-        for item in batch:
-            if forever_file(item) and file_version(item):
-                candidates.append({"id": item["id"], "fileName": item["fileName"],
-                    "version": file_version(item), "fileLength": item.get("fileLength"),
-                    "dateCreated": item.get("dateCreated"), "releaseType": item.get("releaseType"),
-                    "source": "https://www.curseforge.com/wow/addons/enhance-qol/files/" + str(item["id"])})
-        total = pagination.get("totalCount")
-        size = pagination.get("pageSize")
-        if not isinstance(total, int) or not isinstance(size, int) or size <= 0:
-            raise ValueError("Invalid CurseForge pagination")
-        if (page + 1) * size >= total:
-            break
-        if not batch:
-            raise ValueError("CurseForge returned an incomplete catalog")
-    else:
-        raise ValueError("Catalog pagination limit reached; review before proceeding")
-    candidates.sort(key=lambda f: (tuple(map(int, f["version"].split("."))), f["id"]), reverse=True)
-    return {"project_id": PROJECT_ID, "installed_version": version, "forever_candidates": candidates,
-            "note": "Candidates require package/flavor validation. No files downloaded or installed."}
+    return {"project_id": PROJECT_ID,
+            "installed_version": active_core(Path(paths["repository"]))["Version"],
+            "maintenance_mode": "frozen-core-panels",
+            "upstream_updates_enabled": False, "forever_candidates": [],
+            "note": "Fork congelado por decisao do usuario em 2026-11-28. Manter apenas Core + CooldownPanels; nao consultar nem instalar novas versoes do autor."}
 
 
 def main(argv=None):

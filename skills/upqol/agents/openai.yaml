@@ -1,4 +1,4 @@
 interface:
-  display_name: "Atualizar EnhanceQoL"
-  short_description: "Atualiza EnhanceQoL Forever preservando customizações"
-  default_prompt: "Use $upqol para preparar a atualização do EnhanceQoL Forever e apresentar o merge das customizações antes de instalar."
+  display_name: "EnhanceQoL congelado"
+  short_description: "Consulta o fork congelado Core + CooldownPanels"
+  default_prompt: "Use $upqol para conferir o fork congelado Core + CooldownPanels, preservando as customizações e sem incorporar novas versões do autor."

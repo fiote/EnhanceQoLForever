@@ -45,6 +45,7 @@ libs\LibSettingsDesigner\LibSettingsDesigner.xml
 libs\EnhanceQoLEditMode\EnhanceQoLEditMode.lua
 Bindings\Slider.xml
 Sounds\sounds.lua
+CorePanelsMedia.lua
 General\functions.lua
 General\BufferedPaste.lua
 General\PetFoodIndicator_Camelot.lua

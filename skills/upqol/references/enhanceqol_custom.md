@@ -2,7 +2,7 @@
 
 Registro inicial da skill em 24/11/2026. Confira o estado atual em disco antes de usar estas informações para uma atualização.
 
-**Instalado agora: 13.24.5 Forever + customizações locais.**
+**Estado atual: fork congelado 13.24.5 Forever + customizações locais, somente Core + CooldownPanels. Atualizações do autor encerradas por decisão do usuário em 28/11/2026.**
 
 ## Instalação
 
@@ -11,7 +11,7 @@ Registro inicial da skill em 24/11/2026. Confira o estado atual em disco antes d
 - HEAD observado ao criar a skill: `82e0a601169b6454a4d84914b3fa3c961d00c8c2`, sincronizado com `origin/master`, sem alterações pendentes.
 - TOC carregado no cliente Forever: `EnhanceQoL/EnhanceQoL_Camelot.toc`, versão **13.24.5**, interface **16001**, `X-EQOL-Flavor: forever`.
 - Projeto CurseForge indicado pelo TOC: **1076354**. Originais preservados: `EnhanceQoL-13.24.1-forever.zip` (9807437), `EnhanceQoL-13.24.2-forever.zip` (9815741), `EnhanceQoL-13.24.4-forever.zip` (9832449) e `EnhanceQoL-13.24.5-forever.zip` (9846006). Preserve o original 13.24.5 como base da próxima atualização; IDs, URLs e hashes estão nos manifestos. Artefatos da 13.23.0 e 13.24.0 foram removidos nas retenções aprovadas, preservando os registros históricos.
-- As 18 pastas `EnhanceQoL*` em `Interface/AddOns` são junctions para os módulos do checkout externo. Preserve esses links. A cópia antiga em `Interface/Workspace` não é um destino de trabalho.
+- Somente `EnhanceQoL` e `EnhanceQoLCooldownPanels` devem estar disponíveis em `Interface/AddOns`, por junctions para o checkout externo. Os outros 16 módulos foram retirados em 28/11/2026; não os recrie a partir dos registros históricos. A cópia antiga em `Interface/Workspace` não é um destino de trabalho.
 - Dados da atualização: `C:/Program Files (x86)/World of Warcraft Workspace/EnhanceQoLUpdater`, fora do Git e da instalação do jogo.
 
 Não use `0ac1c64` (commit inicial do fork) como se fosse o ZIP original do autor. Ele já contém uma árvore adaptada ao Forever; a comparação com a base oficial da versão instalada é necessária para inventariar todas as diferenças.
@@ -51,6 +51,18 @@ Validações em Lua 5.1: sintaxe, seleção real do dropdown, conjunto equipado/
 Este documento não é um inventário completo do commit inicial. Antes de atualizar, compare todos os módulos com o ZIP original da versão efetivamente instalada — agora **13.24.5 Forever**. Inspecione também TOCs/XML Camelot, compatibilidade de APIs, grupos de talentos e os demais componentes `*_Camelot`. Não apague uma adaptação só porque ela não aparece na lista acima.
 
 O nome de um arquivo `_Camelot` por si só não prova que seja uma customização nossa: ele pode vir do autor. Registre a origem com base na comparação real.
+
+## Redução para Core + CooldownPanels — 28/11/2026
+
+Estado da execução: os 16 módulos foram removidos e as duas junctions foram criadas/conferidas. Já havia 371 exclusões dentro do Core antes da tarefa; a recomposição dos arquivos ausentes a partir do HEAD está aguardando autorização do usuário. Portanto, a redução dos módulos está feita, mas a instalação ainda não está pronta para uso. O estado inicial e as exclusões foram preservados no manifesto; não sobrescrever arquivos existentes ao recompor.
+
+Validação parcial: 49 arquivos Lua presentes compilados em Lua 5.1; testes do carregador restrito, registro/hash da borda e catálogo congelado passaram. As referências ausentes estão em `result.json` na pasta do backup. Sem teste no jogo. O usuário solicitou o commit da redução; as 371 exclusões preexistentes do Core permanecem fora dele e aguardam decisão separada. Push não solicitado.
+
+O usuário autorizou remover os outros 16 módulos e manter o fork congelado, sem incorporar novas versões do autor. Foram preservados Core, bibliotecas e módulos internos, CooldownPanels e todos os filtros locais. As chamadas automáticas aos módulos removidos foram retiradas; o carregador de subaddons aceita somente CooldownPanels.
+
+A borda `EQOL: Midnight`, referenciada pelos painéis salvos, deve ser fornecida por `EnhanceQoL/Assets/border-midnight.tga`, com registro LibSharedMedia no Core e o mesmo nome público. O som `Laughing` já é fornecido pelo Core. SavedVariables não devem ser alteradas para essa redução.
+
+O estado anterior à tarefa, incluindo as exclusões preexistentes, foi registrado em `EnhanceQoLUpdater/.upqol/core-panels-only-96c277e3af/manifest.json`, com cópia dos arquivos presentes em `before/`. Os históricos de atualizações abaixo descrevem instalações anteriores com 18 módulos e não autorizam restaurá-los. O `upqol` foi ajustado para informar o congelamento sem consultar nem instalar releases.
 
 ## Histórico de atualizações pela skill
 

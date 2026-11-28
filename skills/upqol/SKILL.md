@@ -1,7 +1,18 @@
 ---
 name: upqol
-description: Atualiza o EnhanceQoL do WoW Forever pelo CurseForge preservando customizações locais, preparando um merge de três vias e pedindo aprovação antes de instalar. Use quando o usuário invocar $upqol ou pedir essa atualização.
+description: Consulta o estado do fork congelado EnhanceQoL Forever (Core + CooldownPanels). Use quando o usuário invocar $upqol; não atualiza versões do autor enquanto o congelamento estiver vigente.
 ---
+
+## Estado atual: fork congelado (28/11/2026)
+
+O usuário encerrou a incorporação de mudanças do autor e autorizou manter somente `EnhanceQoL` (Core) e `EnhanceQoLCooldownPanels`. A base permanece **13.24.5 Forever**, com as customizações locais.
+
+Ao invocar `$upqol`, confira o estado local e informe que as atualizações upstream estão desativadas. Não consulte releases, baixe pacotes, prepare merges nem reinstale módulos removidos. O comando `catalog` do auxiliar retorna esse estado sem acessar a rede. Retomar atualizações exige uma nova instrução explícita do usuário; uma invocação isolada de `$upqol` não revoga o congelamento.
+
+Preserve as duas pastas e suas junctions em `Interface/AddOns`, as bibliotecas e os consumíveis internos do Core necessários aos painéis, os filtros de classe/spec, stance/form e equipamento, além da mídia `EQOL: Midnight` incorporada ao Core. Leia [references/enhanceqol_custom.md](references/enhanceqol_custom.md) para o estado e o backup da redução.
+
+As instruções de atualização abaixo são históricas e só se aplicam após o usuário revogar explicitamente esse congelamento. Mesmo nesse caso, não reintroduza os outros módulos sem autorização específica.
+
 
 # Atualizar EnhanceQoL
 

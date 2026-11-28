@@ -7184,8 +7184,8 @@ local function initializeLoadedSubAddon(name)
 end
 
 local function loadSubAddon(name)
-	if name == "EnhanceQoLTeleportCompendium" then return false end
-	if not name or name == "" then return false end
+	-- This frozen fork only ships Core and Cooldown Panels.
+	if name ~= "EnhanceQoLCooldownPanels" then return false, "FORK_MODULE_REMOVED" end
 	if C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(name) then
 		initializeLoadedSubAddon(name)
 		return true
@@ -7412,29 +7412,13 @@ local eventHandlers = {
 			if addon.functions.MigratePrivateProfileData then addon.functions.MigratePrivateProfileData(addon.db) end
 			if addon.functions.CleanupPrivateProfileData then addon.functions.CleanupPrivateProfileData() end
 
-			loadSubAddon("EnhanceQoLChatSocial")
-			loadSubAddon("EnhanceQoLDungeonRaid")
-			loadSubAddon("EnhanceQoLSkinner")
-			loadSubAddon("EnhanceQoLDamageMeter")
 			loadMain()
 			if addon.MythicPlus and addon.MythicPlus.functions and addon.MythicPlus.functions.InitTeleportCompendium then addon.MythicPlus.functions.InitTeleportCompendium() end
 
-			loadSubAddon("EnhanceQoLResourceBars")
 			-- PTR 12.1: Load Blizzard's AuraContainer implementation before the
-			-- Unit Frames and Cooldown Panels child-addon runtimes initialize.
+			-- Cooldown Panels child-addon runtime initializes.
 			if addon.AuraCompat and addon.AuraCompat.EnsureAuraContainerLoaded then addon.AuraCompat:EnsureAuraContainerLoaded() end
-			loadSubAddon("EnhanceQoLUnitFrames")
 			loadSubAddon("EnhanceQoLCooldownPanels")
-			loadSubAddon("EnhanceQoLCooldownPulse")
-			loadSubAddon("EnhanceQoLItems")
-			loadSubAddon("EnhanceQoLBags")
-			loadSubAddon("EnhanceQoLVendor")
-			loadSubAddon("EnhanceQoLTooltip")
-			loadSubAddon("EnhanceQoLSound")
-			loadSubAddon("EnhanceQoLClassBuffReminder")
-			loadSubAddon("EnhanceQoLMover")
-			loadSubAddon("EnhanceQoLQuickActions")
-			loadSubAddon("EnhanceQoLSharedMedia")
 			if addon.ConfigApp and addon.ConfigApp.EndRegistrationBatch then addon.ConfigApp:EndRegistrationBatch() end
 		end
 		if arg1 == "FarmHud" then
