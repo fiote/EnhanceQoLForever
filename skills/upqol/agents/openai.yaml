@@ -1,4 +1,0 @@
-interface:
-  display_name: "EnhanceQoL congelado"
-  short_description: "Consulta o fork congelado Core + CooldownPanels"
-  default_prompt: "Use $upqol para conferir o fork congelado Core + CooldownPanels, preservando as customizações e sem incorporar novas versões do autor."
