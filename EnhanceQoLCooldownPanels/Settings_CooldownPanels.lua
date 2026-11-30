@@ -71,6 +71,77 @@ addon.functions.SettingsCreateInlineHint(cat, string.format(L["EditorMacroHint"]
 	id = "cooldownpanels.editorMacroHint",
 })
 
+local currentActionPanels = addon.Aura and addon.Aura.CooldownPanels
+local currentActionHelper = currentActionPanels and currentActionPanels.helper
+if currentActionPanels and currentActionHelper and currentActionPanels.GetCurrentActionGlowSettings then
+	local defaults = currentActionHelper.PANEL_LAYOUT_DEFAULTS
+	local function getGlowSettings() return currentActionPanels:GetCurrentActionGlowSettings() end
+	local function setGlowSetting(field, value) currentActionPanels:SetCurrentActionGlowSetting(field, value) end
+	local styles, styleOrder = {}, {}
+	for _, option in ipairs(currentActionHelper.GLOW_STYLE_OPTIONS or {}) do
+		if option.value ~= "TINT_BORDER" then
+			styles[option.value] = L[option.labelKey] or option.fallback
+			styleOrder[#styleOrder + 1] = option.value
+		end
+	end
+	addon.functions.SettingsCreateSectionHeader(cat, L["CooldownPanelCurrentActionGlowSettings"] or "Queued or active action glow", {
+		parentSection = expandable,
+		headerStyle = "subtle",
+	})
+	addon.functions.SettingsCreateDropdown(cat, {
+		var = "cooldownPanelCurrentActionGlowStyle",
+		text = L["Glow style"] or "Glow style",
+		list = styles,
+		orderList = styleOrder,
+		default = defaults.readyGlowStyle,
+		storage = false,
+		get = function() return getGlowSettings().style end,
+		func = function(value) setGlowSetting("style", value) end,
+		parentSection = expandable,
+	})
+	addon.functions.SettingsCreateColorPicker(cat, {
+		var = "cooldownPanelCurrentActionGlowColor",
+		text = L["Glow color"] or "Glow color",
+		hasOpacity = true,
+		getColor = function()
+			local color = getGlowSettings().color
+			return color[1], color[2], color[3], color[4]
+		end,
+		setColor = function(_, r, g, b, a) setGlowSetting("color", { r, g, b, a }) end,
+		getDefaultColor = function() return unpack(defaults.readyGlowColor) end,
+		parentSection = expandable,
+	})
+	for _, option in ipairs({
+		{ field = "inset", label = L["Glow inset"] or "Glow inset", min = -(currentActionHelper.GLOW_INSET_RANGE or 20), max = currentActionHelper.GLOW_INSET_RANGE or 20, step = 1, default = defaults.readyGlowInset },
+		{ field = "count", label = L["CooldownPanelPixelGlowLines"] or "Pixel glow lines", min = 1, max = 32, step = 1, default = defaults.glowPixelCount },
+		{ field = "frequency", label = L["CooldownPanelPixelGlowSpeed"] or "Pixel glow speed", min = 0.05, max = 2, step = 0.05, default = defaults.glowPixelSpeed },
+		{ field = "thickness", label = L["CooldownPanelGlowThickness"] or "Glow thickness", min = 1, max = 10, step = 1, default = defaults.glowPixelThickness },
+	}) do
+		local setting = option
+		addon.functions.SettingsCreateSlider(cat, {
+			var = "cooldownPanelCurrentActionGlow_" .. setting.field,
+			text = setting.label,
+			min = setting.min,
+			max = setting.max,
+			step = setting.step,
+			default = setting.default,
+			storage = false,
+			get = function() return getGlowSettings()[setting.field] end,
+			func = function(value) setGlowSetting(setting.field, value) end,
+			parentSection = expandable,
+		})
+	end
+	addon.functions.SettingsCreateCheckbox(cat, {
+		var = "cooldownPanelCurrentActionGlowBorder",
+		text = L["CooldownPanelPixelGlowBorder"] or "Pixel glow border",
+		default = false,
+		storage = false,
+		get = function() return getGlowSettings().border end,
+		func = function(value) setGlowSetting("border", value == true) end,
+		parentSection = expandable,
+	})
+end
+
 local function registerAuraPresetTrackingSettings()
 	local panels = addon.Aura and addon.Aura.CooldownPanels
 	local presets = panels and panels.AuraPresets

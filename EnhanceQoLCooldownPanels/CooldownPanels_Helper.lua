@@ -475,6 +475,7 @@ Helper.ENTRY_DEFAULTS = {
 	hideWhenNoResource = false,
 	glowReady = false,
 	glowReadyUseGlobal = true,
+	currentActionGlow = true,
 	readyGlowCheckPower = false,
 	readyGlowCheckPowerUseGlobal = true,
 	interruptGlow = false,
@@ -3475,6 +3476,7 @@ function Helper.NormalizeEntry(entry, defaults)
 	if type(entry.checkPower) ~= "boolean" then entry.checkPower = Helper.ENTRY_DEFAULTS.checkPower end
 	if type(entry.hideWhenNoResourceUseGlobal) ~= "boolean" then entry.hideWhenNoResourceUseGlobal = Helper.ENTRY_DEFAULTS.hideWhenNoResourceUseGlobal end
 	if type(entry.hideWhenNoResource) ~= "boolean" then entry.hideWhenNoResource = Helper.ENTRY_DEFAULTS.hideWhenNoResource end
+	if type(entry.currentActionGlow) ~= "boolean" then entry.currentActionGlow = Helper.ENTRY_DEFAULTS.currentActionGlow end
 	if type(entry.readyGlowCheckPower) ~= "boolean" then entry.readyGlowCheckPower = Helper.ENTRY_DEFAULTS.readyGlowCheckPower end
 	if not hadReadyGlowCheckPowerUseGlobal then
 		entry.readyGlowCheckPowerUseGlobal = entry.readyGlowCheckPower ~= true

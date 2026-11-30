@@ -10313,6 +10313,77 @@ local function setAssistedHighlight(frame, enabled)
 	if highlight.Anim and highlight.Anim.IsPlaying and not highlight.Anim:IsPlaying() then highlight.Anim:Play() end
 end
 
+function cdp.RUNTIME.RefreshCurrentActionSpells(refreshEntries)
+	if not (Api.GetActionInfo and IsCurrentAction and IsAutoRepeatAction and IsAttackAction) then return end
+	local runtime = CooldownPanels.runtime
+	if not runtime then return end
+	local previous = runtime.currentActionSpellSources or {}
+	local current = {}
+	local sources = {}
+	for slot = 1, (_G.NUM_ACTIONBAR_SLOTS or 180) do
+		if IsCurrentAction(slot) == true and IsAutoRepeatAction(slot) ~= true and IsAttackAction(slot) ~= true then
+			local actionType, actionID = Api.GetActionInfo(slot)
+			local spellID = actionType == "spell" and tonumber(actionID) or nil
+			if actionType == "macro" and actionID then
+				local macro = CooldownPanels.ResolveMacroEntry({ type = "MACRO", macroID = actionID })
+				if macro and macro.kind == "SPELL" then spellID = macro.spellID end
+			end
+			if spellID then
+				sources[spellID] = true
+				for _, aliasID in ipairs(CooldownPanels:GetSpellAliasIDs(spellID)) do current[aliasID] = true end
+			end
+		end
+	end
+	runtime.currentActionSpells = current
+	runtime.currentActionSpellSources = sources
+	if not refreshEntries then return end
+	for spellID in pairs(previous) do
+		if not sources[spellID] then cdp.ENTRY.RefreshSpellVisualEntries(spellID, "glow") end
+	end
+	for spellID in pairs(sources) do
+		if not previous[spellID] then cdp.ENTRY.RefreshSpellVisualEntries(spellID, "glow") end
+	end
+end
+
+function cdp.RUNTIME.IsCurrentActionGlow(data)
+	if not (data and data.resolvedType == "SPELL" and data.entry and data.entry.type == "SPELL" and data.entry.currentActionGlow ~= false) then return false end
+	local runtime = CooldownPanels.runtime
+	if not runtime then return false end
+	if not runtime.currentActionSpells then cdp.RUNTIME.RefreshCurrentActionSpells(false) end
+	local active = runtime.currentActionSpells
+	return active and (active[data.baseSpellId] == true or active[data.effectiveSpellId] == true) or false
+end
+
+function CooldownPanels:GetCurrentActionGlowSettings()
+	local saved = addon.db and addon.db.cooldownPanelCurrentActionGlow or nil
+	if type(saved) ~= "table" then saved = {} end
+	local defaults = Helper.PANEL_LAYOUT_DEFAULTS
+	return {
+		style = Helper.NormalizeGlowStyle(saved.style, defaults.readyGlowStyle),
+		color = Helper.NormalizeColor(saved.color, defaults.readyGlowColor),
+		inset = Helper.NormalizeGlowInset(saved.inset, defaults.readyGlowInset),
+		count = Helper.NormalizeGlowPixelCount(saved.count, defaults.glowPixelCount),
+		frequency = Helper.NormalizeGlowPixelSpeed(saved.frequency, defaults.glowPixelSpeed),
+		thickness = Helper.NormalizeGlowPixelThickness(saved.thickness, defaults.glowPixelThickness),
+		border = saved.border == true,
+	}
+end
+
+function CooldownPanels:SetCurrentActionGlowSetting(field, value)
+	if not addon.db then return end
+	if type(addon.db.cooldownPanelCurrentActionGlow) ~= "table" then addon.db.cooldownPanelCurrentActionGlow = {} end
+	addon.db.cooldownPanelCurrentActionGlow[field] = value
+	self:RefreshAllPanels(true)
+end
+
+function cdp.RUNTIME.ApplyCurrentActionGlowStyle(data)
+	local settings = CooldownPanels:GetCurrentActionGlowSettings()
+	local shape = data.layout and data.layout.iconShape
+	local style = cdp.ENTRY.NormalizeGlowStyleForIconShape(settings.style, Helper.PANEL_LAYOUT_DEFAULTS.readyGlowStyle, shape)
+	style = cdp.ENTRY.NormalizeGlowStyleForEntryDisplayMode(style, data.entry)
+	return settings.color, style, settings.inset, settings
+end
+
 local function setGlow(frame, enabled, glowColor, glowKey, glowCondition, glowAlphaOn, glowAlphaOff, glowStyle, glowInset, glowOptions, layerOptions)
 	if not frame then return end
 	glowKey = glowKey or "EQOL_SIMPLE"
@@ -18804,6 +18875,21 @@ function CooldownPanels:OpenLayoutEntryStandaloneMenu(panelId, entryId, anchorFr
 			set = function(_, value) setEntryGlowBoolean("glowReady", value) end,
 		},
 		{
+			name = L["CooldownPanelCurrentActionGlow"] or "Glow while action is queued or active",
+			tooltip = L["CooldownPanelCurrentActionGlowTooltip"] or "Highlights a spell while its action bar button is queued or active, excluding auto attacks and auto-repeat.",
+			kind = SettingType.Checkbox,
+			parentId = "cooldownPanelStandaloneGlow",
+			isShown = function()
+				local _, currentEntry = getEntry()
+				return currentEntry and currentEntry.type == "SPELL" or false
+			end,
+			get = function()
+				local _, currentEntry = getEntry()
+				return currentEntry and currentEntry.currentActionGlow ~= false or false
+			end,
+			set = function(_, value) setEntryField("currentActionGlow", value == true) end,
+		},
+		{
 			name = L["CooldownPanelOnlyGlowWhenUsable"] or "Only glow when usable",
 			tooltip = L["CooldownPanelOnlyGlowWhenUsableTooltip"],
 			kind = SettingType.Checkbox,
@@ -26834,7 +26920,9 @@ function CooldownPanels:UpdateRuntimeIcons(panelId)
 			local simpleGlowColor = overlayGlowColor
 			local simpleGlowStyle = data.overlayGlowStyle or data.readyGlowStyle
 			local simpleGlowInset = data.overlayGlowInset or data.readyGlowInset
-			local activationGlowActive = data.activationOverlayActive == true and data.activationOverlayGlow == true
+			local currentActionGlow = cdp.RUNTIME.IsCurrentActionGlow(data)
+			local activationGlowActive = (data.activationOverlayActive == true and data.activationOverlayGlow == true) or currentActionGlow
+			local simpleGlowOptions = data.glowPixelOptions
 			if data.glowReady and not useSecretReadyGlow then
 				local ready = data.readyAt ~= nil
 				if ready and data.readyGlowCheckPower == true and data.readyGlowResourceBlocked == true then ready = false end
@@ -26846,10 +26934,12 @@ function CooldownPanels:UpdateRuntimeIcons(panelId)
 			end
 			if activationGlowActive then
 				simpleGlowEnabled = true
-				simpleGlowColor = data.activationOverlayGlowColor or data.readyGlowColor or overlayGlowColor
-				simpleGlowStyle = data.activationOverlayGlowStyle or data.readyGlowStyle or simpleGlowStyle
+				local overlayActive = data.activationOverlayActive == true and data.activationOverlayGlow == true
+				simpleGlowColor = (overlayActive and data.activationOverlayGlowColor) or data.readyGlowColor or overlayGlowColor
+				simpleGlowStyle = (overlayActive and data.activationOverlayGlowStyle) or data.readyGlowStyle or simpleGlowStyle
 				simpleGlowInset = data.readyGlowInset or simpleGlowInset
 			end
+			if currentActionGlow then simpleGlowColor, simpleGlowStyle, simpleGlowInset, simpleGlowOptions = cdp.RUNTIME.ApplyCurrentActionGlowStyle(data) end
 			if layoutEditActive then
 				cdp.RUNTIME.ApplyLayoutEditEntryGlowPreview(icon, data)
 			else
@@ -26860,7 +26950,7 @@ function CooldownPanels:UpdateRuntimeIcons(panelId)
 					setGlow(icon, false, nil, "EQOL_READY")
 					setGlow(icon, false, nil, "EQOL_INTERRUPT")
 				elseif useSecretReadyGlow then
-					setGlow(icon, activationGlowActive, simpleGlowColor, "EQOL_SIMPLE", nil, nil, nil, simpleGlowStyle, simpleGlowInset, data.glowPixelOptions)
+					setGlow(icon, activationGlowActive, simpleGlowColor, "EQOL_SIMPLE", nil, nil, nil, simpleGlowStyle, simpleGlowInset, simpleGlowOptions)
 					if secretReadyGlowAllowed then
 						setGlow(
 							icon,
@@ -26894,7 +26984,7 @@ function CooldownPanels:UpdateRuntimeIcons(panelId)
 				else
 					setGlow(icon, false, nil, "EQOL_OVERLAY")
 					setGlow(icon, false, nil, "EQOL_READY")
-					setGlow(icon, simpleGlowEnabled, simpleGlowColor, "EQOL_SIMPLE", nil, nil, nil, simpleGlowStyle, simpleGlowInset, data.glowPixelOptions)
+					setGlow(icon, simpleGlowEnabled, simpleGlowColor, "EQOL_SIMPLE", nil, nil, nil, simpleGlowStyle, simpleGlowInset, simpleGlowOptions)
 					setGlow(icon, data.interruptGlow == true, data.readyGlowColor, "EQOL_INTERRUPT", data.interruptGlowCondition, 0, 1, data.readyGlowStyle, data.readyGlowInset, data.glowPixelOptions)
 				end
 			end
@@ -31701,7 +31791,9 @@ function cdp.ENTRY.ApplyVisibleSpellRuntime(panelId, runtime, icon, data, resolv
 	local simpleGlowColor = overlayGlowColor
 	local simpleGlowStyle = data.overlayGlowStyle or data.readyGlowStyle
 	local simpleGlowInset = data.overlayGlowInset or data.readyGlowInset
-	local activationGlowActive = data.activationOverlayActive == true and data.activationOverlayGlow == true
+	local currentActionGlow = cdp.RUNTIME.IsCurrentActionGlow(data)
+	local activationGlowActive = (data.activationOverlayActive == true and data.activationOverlayGlow == true) or currentActionGlow
+	local simpleGlowOptions = data.glowPixelOptions
 	if data.glowReady and not useSecretReadyGlow then
 		local ready = data.readyAt ~= nil
 		if ready and data.readyGlowCheckPower == true and data.readyGlowResourceBlocked == true then ready = false end
@@ -31712,10 +31804,12 @@ function cdp.ENTRY.ApplyVisibleSpellRuntime(panelId, runtime, icon, data, resolv
 	end
 	if activationGlowActive then
 		simpleGlowEnabled = true
-		simpleGlowColor = data.activationOverlayGlowColor or data.readyGlowColor or overlayGlowColor
-		simpleGlowStyle = data.activationOverlayGlowStyle or data.readyGlowStyle or simpleGlowStyle
+		local overlayActive = data.activationOverlayActive == true and data.activationOverlayGlow == true
+		simpleGlowColor = (overlayActive and data.activationOverlayGlowColor) or data.readyGlowColor or overlayGlowColor
+		simpleGlowStyle = (overlayActive and data.activationOverlayGlowStyle) or data.readyGlowStyle or simpleGlowStyle
 		simpleGlowInset = data.readyGlowInset or simpleGlowInset
 	end
+	if currentActionGlow then simpleGlowColor, simpleGlowStyle, simpleGlowInset, simpleGlowOptions = cdp.RUNTIME.ApplyCurrentActionGlowStyle(data) end
 	setPreviewGlow(icon, false)
 	if data.liveGlowAllowed == false then
 		setGlow(icon, false, nil, "EQOL_SIMPLE")
@@ -31723,7 +31817,7 @@ function cdp.ENTRY.ApplyVisibleSpellRuntime(panelId, runtime, icon, data, resolv
 		setGlow(icon, false, nil, "EQOL_READY")
 		setGlow(icon, false, nil, "EQOL_INTERRUPT")
 	elseif useSecretReadyGlow then
-		setGlow(icon, activationGlowActive, simpleGlowColor, "EQOL_SIMPLE", nil, nil, nil, simpleGlowStyle, simpleGlowInset, data.glowPixelOptions)
+		setGlow(icon, activationGlowActive, simpleGlowColor, "EQOL_SIMPLE", nil, nil, nil, simpleGlowStyle, simpleGlowInset, simpleGlowOptions)
 		if secretReadyGlowAllowed then
 			setGlow(
 				icon,
@@ -31746,7 +31840,7 @@ function cdp.ENTRY.ApplyVisibleSpellRuntime(panelId, runtime, icon, data, resolv
 	else
 		setGlow(icon, false, nil, "EQOL_OVERLAY")
 		setGlow(icon, false, nil, "EQOL_READY")
-		setGlow(icon, simpleGlowEnabled, simpleGlowColor, "EQOL_SIMPLE", nil, nil, nil, simpleGlowStyle, simpleGlowInset, data.glowPixelOptions)
+		setGlow(icon, simpleGlowEnabled, simpleGlowColor, "EQOL_SIMPLE", nil, nil, nil, simpleGlowStyle, simpleGlowInset, simpleGlowOptions)
 		setGlow(icon, data.interruptGlow == true, data.readyGlowColor, "EQOL_INTERRUPT", data.interruptGlowCondition, 0, 1, data.readyGlowStyle, data.readyGlowInset, data.glowPixelOptions)
 	end
 
@@ -33653,6 +33747,9 @@ CooldownPanels.UPDATE_FRAME_EVENTS = {
 	"UPDATE_BINDINGS",
 	"UPDATE_MACROS",
 	"ACTIONBAR_SLOT_CHANGED",
+	"ACTIONBAR_UPDATE_STATE",
+	"START_AUTOREPEAT_SPELL",
+	"STOP_AUTOREPEAT_SPELL",
 	"ACTIONBAR_PAGE_CHANGED",
 	"ACTIONBAR_HIDEGRID",
 	"SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
@@ -33977,6 +34074,13 @@ function CooldownPanels.EnsureUpdateFrame()
 	if CooldownPanels.ensureAssistedHighlightCVarListener then CooldownPanels.ensureAssistedHighlightCVarListener() end
 	local frame = CreateFrame("Frame")
 	frame:SetScript("OnEvent", function(_, event, ...)
+		if event == "ACTIONBAR_UPDATE_STATE" or event == "START_AUTOREPEAT_SPELL" or event == "STOP_AUTOREPEAT_SPELL" then
+			cdp.RUNTIME.RefreshCurrentActionSpells(true)
+			return
+		end
+		if event == "ACTIONBAR_SLOT_CHANGED" or event == "ACTIONBAR_PAGE_CHANGED" or event == "UPDATE_MACROS" or event == "PLAYER_ENTERING_WORLD" then
+			cdp.RUNTIME.RefreshCurrentActionSpells(true)
+		end
 		if event == "PLAYER_EQUIPMENT_CHANGED" or event == "EQUIPMENT_SETS_CHANGED" or event == "EQUIPMENT_SWAP_FINISHED" then
 			CooldownPanels:InvalidateEquipmentSetFilters()
 			if event == "EQUIPMENT_SETS_CHANGED" then refreshStandaloneSettings() end
